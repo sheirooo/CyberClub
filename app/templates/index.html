@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% if not current_user.is_authenticated %}
+<div class="hero">
+    <h1>НАЙДИ СВОЙ<br><span style="color:#ff00aa;">КИБЕРКЛУБ</span></h1>
+    <p>Бронируй мощные ПК • Участвуй в турнирах • Получай рейтинг</p>
+    <a href="{{ url_for('auth.register') }}" class="btn-neon">
+        Начать прямо сейчас
+    </a>
+</div>
+{% else %}
+<div class="container content-wrapper">
+    <div class="hero" style="min-height: auto; padding: 80px 20px; margin-top: 0;">
+        <h1 style="font-size: 3.5rem; margin-bottom: 1rem;">
+            Добро пожаловать, <span style="color:#ff00aa;">{{ current_user.username }}</span>!
+        </h1>
+        <p style="font-size: 1.4rem; margin-bottom: 2rem;">
+            Готов к игре? Выбери свой клуб и начни играть прямо сейчас
+        </p>
+        <div style="display: flex; gap: 1.5rem; justify-content: center; flex-wrap: wrap;">
+            <a href="{{ url_for('club.clubs_list') }}" class="btn btn-success btn-lg">
+                🎮 Найти клуб
+            </a>
+            <a href="{{ url_for('main.profile') }}" class="btn btn-outline-success btn-lg">
+                👤 Мой профиль
+            </a>
+        </div>
+    </div>
+    
+    <div class="row" style="margin-top: 3rem;">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h3 style="color: #00ff41; margin-bottom: 1rem;">🎯 Быстрый старт</h3>
+                    <p style="margin-bottom: 1.5rem;">Найди ближайший клуб и забронируй ПК для игры</p>
+                    <a href="{{ url_for('club.clubs_list') }}" class="btn btn-outline-success">
+                        Перейти к клубам
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h3 style="color: #00ff41; margin-bottom: 1rem;">📋 Мои бронирования</h3>
+                    <p style="margin-bottom: 1.5rem;">Управляй своими активными бронированиями</p>
+                    <a href="{{ url_for('main.profile') }}" class="btn btn-outline-success">
+                        Открыть профиль
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h3 style="color: #00ff41; margin-bottom: 1rem;">⭐ Рейтинги</h3>
+                    <p style="margin-bottom: 1.5rem;">Оцени клубы и оставь отзывы</p>
+                    <a href="{{ url_for('club.clubs_list') }}" class="btn btn-outline-success">
+                        Посмотреть клубы
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

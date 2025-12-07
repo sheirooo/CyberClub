@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container content-wrapper">
+    <h1 class="page-title">{{ club.name }}</h1>
+    <div class="card" style="margin-bottom: 2rem;">
+        <div class="card-body">
+            <p><strong style="color: #00ff41;">Адрес:</strong> <span style="color: #e0ff33;">{{ club.address }}</span></p>
+            {% if club.description %}<p style="margin-top: 1rem; color: #e0ff33;">{{ club.description }}</p>{% endif %}
+        </div>
+    </div>
+
+    {% if club.lat and club.lng %}
+    <div id="map"></div>
+    <script src="https://api.maps.yandex.ru/2.1/?lang=ru_RU" type="text/javascript"></script>
+    <script>
+        ymaps.ready(function () {
+            var myMap = new ymaps.Map("map", {
+                center: [{{ club.lat }}, {{ club.lng }}],
+                zoom: 16
+            });
+            myMap.geoObjects.add(new ymaps.Placemark([{{ club.lat }}, {{ club.lng }}], {
+                balloonContent: '{{ club.name }}'
+            }, {
+                preset: 'islands#greenDotIcon'
+            }));
+        });
+    </script>
+    {% endif %}
+
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h3>Компьютеры ({{ pcs|length }})</h3>
+        {% if current_user.is_authenticated and club.owner_id == current_user.id %}
+            <a href="{{ url_for('club.add_pc', club_id=club.id) }}" class="btn btn-success">+ Добавить ПК</a>
+        {% endif %}
+    </div>
+
+    <div class="row">
+        {% for pc in pcs %}
+        <div class="col-md-4 mb-4">
+            <div class="card bg-dark text-white">
+                <div class="card-body">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                        <h5 style="margin: 0;">ПК №{{ pc.number }}</h5>
+                        {% if pc.active_bookings|length > 0 %}
+                            <span style="background: rgba(255,0,0,0.3); color: #ff0000; padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; border: 1px solid #ff0000;">
+                                Занят
+                            </span>
+                        {% else %}
+                            <span style="background: rgba(0,255,65,0.3); color: #00ff41; padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; border: 1px solid #00ff41;">
+                                Свободен
+                            </span>
+                        {% endif %}
+                    </div>
+                    <p style="color: #e0ff33; margin-bottom: 0.5rem;">{{ pc.specs }}</p>
+                    <p style="margin-bottom: 1rem;"><strong style="color: #00ff41; font-size: 1.1rem;">{{ pc.price_per_hour }} ₽/час</strong></p>
+                    
+                    {% if pc.active_bookings|length > 0 %}
+                    <div style="background: rgba(255,0,0,0.1); padding: 0.75rem; border-radius: 8px; margin-bottom: 1rem; border-left: 3px solid #ff0000;">
+                        <small style="color: #ff0000; display: block; margin-bottom: 0.5rem;">Ближайшие бронирования:</small>
+                        {% for booking in pc.active_bookings[:2] %}
+                        <small style="color: #888; display: block;">
+                            {{ booking.start_time.strftime('%d.%m %H:%M') }} - {{ booking.end_time.strftime('%H:%M') }}
+                        </small>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    
+                    {% if current_user.is_authenticated and current_user.role == 'player' %}
+                        <a href="{{ url_for('club.book_pc', pc_id=pc.id) }}" class="btn btn-success" style="width: 100%;">
+                            {% if pc.active_bookings|length > 0 %}Забронировать другое время{% else %}Забронировать{% endif %}
+                        </a>
+                    {% elif not current_user.is_authenticated %}
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-outline-success" style="width: 100%;">
+                            Войдите для бронирования
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- ==================== РЕЙТИНГ И ОТЗЫВЫ ==================== -->
+    <div class="reviews-section">
+        <div class="rating-display">
+            <h2>
+                Рейтинг клуба: 
+                {% set ratings = club.ratings|map(attribute='value')|list %}
+                {% if ratings %}
+                    <span class="rating-value">{{ "%.1f"|format(ratings|sum / ratings|length) }}</span>/5 ★
+                    <small style="color:#aaa;">({{ ratings|length }} оценок)</small>
+                {% else %}
+                    <span style="color:#666;">ещё нет оценок</span>
+                {% endif %}
+            </h2>
+        </div>
+
+        {% if current_user.is_authenticated %}
+        <div class="card" style="margin-bottom: 2rem;">
+            <div class="card-body">
+                <h4 style="color:#00ffff; margin-bottom: 1.5rem;">Оцените этот клуб</h4>
+                <form method="POST" action="{{ url_for('club.leave_review', club_id=club.id) }}">
+                    <div class="stars">
+                        {% set user_rating = club.ratings|selectattr('user_id','equalto',current_user.id)|map(attribute='value')|first %}
+                        {% for i in range(1,6) %}
+                        <label>
+                            <input type="radio" name="rating" value="{{ i }}" required>
+                            <span style="color: {% if user_rating and user_rating >= i %}#00ff41{% else %}#444{% endif %};">
+                                {% if user_rating and user_rating >= i %}★{% else %}☆{% endif %}
+                            </span>
+                        </label>
+                        {% endfor %}
+                    </div>
+
+                    <textarea name="review_text" placeholder="Напишите ваш отзыв (по желанию)..." 
+                              class="form-control" rows="3"></textarea>
+                    <div style="text-align: center; margin-top: 1.5rem;">
+                        <button type="submit" class="btn btn-success btn-lg">
+                            Отправить отзыв
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        <h4 style="color:#00ffff; margin-top: 2rem; margin-bottom: 1.5rem;">Отзывы игроков ({{ club.reviews|length }})</h4>
+        {% for review in club.reviews|sort(attribute='created_at', reverse=true) %}
+        <div class="review-item">
+            <strong class="review-author">{{ review.user.username }}</strong>
+            <small class="review-date"> — {{ review.created_at.strftime('%d.%m.%Y в %H:%M') }}</small>
+            <div class="review-text">{{ review.text|nl2br|safe }}</div>
+        </div>
+        {% else %}
+        <p style="color:#666; font-style:italic; text-align:center; margin:40px 0;">
+            Пока никто не оставил отзыв. Стань первым!
+        </p>
+        {% endfor %}
+    </div>
+
+    <div style="text-align:center; margin:3rem 0;">
+        <a href="{{ url_for('club.clubs_list') }}" class="btn btn-outline-light btn-lg">
+            ← Вернуться к списку клубов
+        </a>
+    </div>
+</div>
+{% endblock %}

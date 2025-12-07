@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container content-wrapper">
+    <h1 class="page-title">Личный кабинет — {{ current_user.username }}</h1>
+
+    {% if current_user.role == 'club_owner' and clubs %}
+    <div class="card" style="margin-bottom: 2rem;">
+        <div class="card-body">
+            <h3 style="margin-bottom: 1.5rem;">Мои клубы</h3>
+            <div style="display: flex; flex-wrap: wrap; gap: 1rem;">
+                {% for club in clubs %}
+                    <a href="{{ url_for('club.club_detail', club_id=club.id) }}" class="btn btn-outline-info">{{ club.name }}</a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="card">
+        <div class="card-body">
+            <h3 style="margin-bottom: 1.5rem;">Мои бронирования</h3>
+            {% for b in bookings %}
+            <div class="card bg-dark text-white mb-3">
+                <div class="card-body">
+                    <strong style="color: #00ff41; font-size: 1.1rem;">{{ b.club.name }} → ПК №{{ b.pc.number }}</strong><br>
+                    <span style="color: #e0ff33;">{{ b.start_time.strftime('%d.%m.%Y %H:%M') }} — {{ b.end_time.strftime('%H:%M') }}</span><br>
+                    <span style="color: #888;">Продолжительность: {{ ((b.end_time - b.start_time).seconds / 3600)|round(1) }} ч</span>
+                </div>
+            </div>
+            {% else %}
+            <p style="text-align: center; color: #888; padding: 2rem;">У вас пока нет броней.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div style="text-align: center; margin-top: 2rem;">
+        <a href="{{ url_for('club.clubs_list') }}" class="btn btn-success">Найти клуб</a>
+    </div>
+</div>
+{% endblock %}

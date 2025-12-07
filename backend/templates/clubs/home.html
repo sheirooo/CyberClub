@@ -1,0 +1,64 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Главная - GameClubs{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="text-center mb-4">
+        <h1 style="font-size: 3rem; margin-bottom: 1rem; background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+            🎮 Добро пожаловать в GameClubs
+        </h1>
+        <p style="font-size: 1.25rem; color: var(--text-secondary);">
+            Найдите лучший компьютерный клуб рядом с вами
+        </p>
+        <div style="margin-top: 2rem;">
+            <a href="{% url 'clubs_map' %}" class="btn btn-primary" style="font-size: 1.1rem; padding: 1rem 2rem;">
+                Найти клуб на карте
+            </a>
+        </div>
+    </div>
+
+    {% if clubs %}
+        <h2 style="margin-top: 3rem; margin-bottom: 2rem; color: var(--primary-color);">Активные клубы</h2>
+        <div class="clubs-grid">
+            {% for club in clubs %}
+                <div class="club-card">
+                    {% if club.image %}
+                        <img src="{{ club.image.url }}" alt="{{ club.name }}" class="club-image">
+                    {% else %}
+                        <div class="club-image"></div>
+                    {% endif %}
+                    <div class="club-card-body">
+                        <h3 class="club-name">{{ club.name }}</h3>
+                        <p class="club-address">📍 {{ club.address }}</p>
+                        <div class="club-rating">
+                            ⭐ {{ club.rating|floatformat:1 }}
+                        </div>
+                        {% if club.description %}
+                            <p class="club-description">{{ club.description }}</p>
+                        {% endif %}
+                        <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+                            <a href="{% url 'club_detail' club.id %}" class="btn btn-primary" style="flex: 1; text-align: center;">
+                                Подробнее
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="card text-center" style="margin-top: 3rem;">
+            <h2 style="color: var(--text-secondary); margin-bottom: 1rem;">Пока нет активных клубов</h2>
+            <p style="color: var(--text-secondary);">
+                {% if user.is_authenticated and user.role == 'owner' %}
+                    <a href="{% url 'create_club' %}" class="btn btn-primary">Создать клуб</a>
+                {% else %}
+                    Станьте владельцем клуба, чтобы добавить свой клуб на платформу!
+                {% endif %}
+            </p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+

@@ -1,0 +1,65 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Подписка - GameClubs{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="text-center mb-4">
+        <h1 style="font-size: 2.5rem; margin-bottom: 1rem; color: var(--primary-color);">
+            💎 Подписки для клубов
+        </h1>
+        <p style="font-size: 1.1rem; color: var(--text-secondary);">
+            Выберите подписку для размещения вашего клуба на платформе
+        </p>
+    </div>
+
+    {% if subscriptions %}
+        <div class="subscriptions-grid">
+            {% for subscription in subscriptions %}
+                <div class="subscription-card">
+                    <h3 class="subscription-name">{{ subscription.name }}</h3>
+                    <div class="subscription-price">{{ subscription.price }} ₽</div>
+                    <div class="subscription-duration">на {{ subscription.duration_days }} дней</div>
+                    {% if subscription.description %}
+                        <p class="subscription-description">{{ subscription.description }}</p>
+                    {% endif %}
+                    <form method="post" style="margin-top: auto;">
+                        {% csrf_token %}
+                        <input type="hidden" name="subscription_id" value="{{ subscription.id }}">
+                        {% if user_clubs %}
+                            <div class="form-group">
+                                <label class="form-label">Выберите клуб:</label>
+                                <select name="club_id" class="form-control" required>
+                                    <option value="">-- Выберите клуб --</option>
+                                    {% for club in user_clubs %}
+                                        <option value="{{ club.id }}">{{ club.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        {% else %}
+                            <p style="color: var(--warning-color); margin-bottom: 1rem;">
+                                Сначала создайте клуб, чтобы купить подписку
+                            </p>
+                        {% endif %}
+                        <button type="submit" class="btn btn-primary" style="width: 100%;" {% if not user_clubs %}disabled{% endif %}>
+                            Купить подписку
+                        </button>
+                    </form>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="card text-center">
+            <p style="color: var(--text-secondary);">Подписки пока не доступны.</p>
+        </div>
+    {% endif %}
+
+    {% if not user_clubs %}
+        <div class="text-center mt-4">
+            <a href="{% url 'create_club' %}" class="btn btn-primary">Создать клуб</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+

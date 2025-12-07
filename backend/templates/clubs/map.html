@@ -1,0 +1,142 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Карта клубов - GameClubs{% endblock %}
+
+{% block extra_css %}
+<style>
+    #map {
+        width: 100%;
+        height: 600px;
+        border-radius: 1rem;
+        overflow: hidden;
+        box-shadow: var(--shadow-lg);
+        margin-top: 2rem;
+    }
+    .clubs-list {
+        margin-top: 2rem;
+    }
+    .club-item {
+        background: var(--bg-secondary);
+        padding: 1rem;
+        border-radius: 0.5rem;
+        margin-bottom: 1rem;
+        border: 1px solid var(--border-color);
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    .club-item:hover {
+        border-color: var(--primary-color);
+        transform: translateX(5px);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="text-center mb-4">
+        <h1 style="font-size: 2.5rem; margin-bottom: 1rem; color: var(--primary-color);">
+            🗺️ Карта клубов
+        </h1>
+        <p style="font-size: 1.1rem; color: var(--text-secondary);">
+            Найдите компьютерный клуб рядом с вами
+        </p>
+    </div>
+
+    <div id="map"></div>
+
+    {% if clubs %}
+        <div class="clubs-list">
+            <h2 style="margin-top: 2rem; margin-bottom: 1rem; color: var(--primary-color);">Список клубов</h2>
+            {% for club in clubs %}
+                <div class="club-item" onclick="focusClub({{ club.id }})">
+                    <h3 style="color: var(--primary-color); margin-bottom: 0.5rem;">{{ club.name }}</h3>
+                    <p style="color: var(--text-secondary); margin-bottom: 0.5rem;">📍 {{ club.address }}</p>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div class="club-rating">⭐ {{ club.rating }}</div>
+                        <a href="/clubs/{{ club.id }}/" class="btn btn-primary" style="padding: 0.5rem 1rem;">
+                            Подробнее
+                        </a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="card text-center" style="margin-top: 2rem;">
+            <p style="color: var(--text-secondary);">На карте пока нет клубов с координатами.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://api-maps.yandex.ru/2.1/?apikey=YOUR_API_KEY&lang=ru_RU" type="text/javascript"></script>
+<script>
+    let map, placemarks = [];
+    const clubs = [
+        {% for club in clubs %}
+        {
+            id: {{ club.id }},
+            name: "{{ club.name|escapejs }}",
+            address: "{{ club.address|escapejs }}",
+            latitude: {{ club.latitude }},
+            longitude: {{ club.longitude }},
+            rating: {{ club.rating }},
+            phone: "{{ club.phone|escapejs }}"
+        }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ];
+
+    ymaps.ready(function () {
+        map = new ymaps.Map('map', {
+            center: [55.751574, 37.573856], // Москва по умолчанию
+            zoom: 10
+        });
+
+        // Добавляем метки для каждого клуба
+        clubs.forEach(function(club) {
+            const placemark = new ymaps.Placemark(
+                [club.latitude, club.longitude],
+                {
+                    balloonContentHeader: club.name,
+                    balloonContentBody: `
+                        <p><strong>Адрес:</strong> ${club.address}</p>
+                        <p><strong>Рейтинг:</strong> ⭐ ${club.rating.toFixed(1)}</p>
+                        ${club.phone ? `<p><strong>Телефон:</strong> ${club.phone}</p>` : ''}
+                        <a href="/clubs/${club.id}/" style="color: #6366f1;">Подробнее</a>
+                    `,
+                    balloonContentFooter: '<a href="/clubs/' + club.id + '/">Перейти на страницу клуба</a>'
+                },
+                {
+                    preset: 'islands#blueDotIcon'
+                }
+            );
+
+            placemark.events.add('click', function () {
+                window.location.href = '/clubs/' + club.id + '/';
+            });
+
+            map.geoObjects.add(placemark);
+            placemarks.push({id: club.id, placemark: placemark});
+        });
+
+        // Если есть клубы, центрируем карту на них
+        if (clubs.length > 0) {
+            const bounds = map.geoObjects.getBounds();
+            if (bounds) {
+                map.setBounds(bounds, {checkZoomRange: true});
+            }
+        }
+    });
+
+    function focusClub(clubId) {
+        const clubData = placemarks.find(p => p.id === clubId);
+        if (clubData) {
+            const coords = clubData.placemark.geometry.getCoordinates();
+            map.setCenter(coords, 15);
+            clubData.placemark.balloon.open();
+        }
+    }
+</script>
+{% endblock %}
+

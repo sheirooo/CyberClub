@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container content-wrapper">
+    <h1 class="page-title">Компьютерные клубы</h1>
+    {% if current_user.is_authenticated and current_user.role == 'club_owner' %}
+        <div style="text-align: center; margin-bottom: 2rem;">
+            <a href="{{ url_for('club.create_club') }}" class="btn btn-success">+ Добавить свой клуб</a>
+        </div>
+    {% endif %}
+
+    <div class="row">
+        {% for club in clubs %}
+        <div class="col-md-4 mb-4">
+            <div class="card bg-dark text-white">
+                <div class="card-body">
+                    <h5 class="card-title">{{ club.name }}</h5>
+                    <p class="card-text">{{ club.address }}</p>
+                    
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin: 1.5rem 0; flex-wrap: wrap; gap: 1rem;">
+                        <div style="display: flex; align-items: center; gap: 0.5rem; flex: 1; min-width: 150px;">
+                            {% if club.avg_rating %}
+                                <div style="display: flex; align-items: center; gap: 0.5rem; background: rgba(255,215,0,0.1); padding: 0.5rem 1rem; border-radius: 20px; border: 1px solid rgba(255,215,0,0.3);">
+                                    <span style="color: #ffd700; font-size: 1.3rem; font-weight: bold; text-shadow: 0 0 10px rgba(255,215,0,0.5);">★</span>
+                                    <span style="color: #00ff41; font-size: 1.2rem; font-weight: bold;">
+                                        {{ "%.1f"|format(club.avg_rating) }}
+                                    </span>
+                                    <span style="color: #888; font-size: 0.85rem;">
+                                        /5 ({{ club.ratings_count }})
+                                    </span>
+                                </div>
+                            {% else %}
+                                <div style="display: flex; align-items: center; gap: 0.5rem; background: rgba(128,128,128,0.1); padding: 0.5rem 1rem; border-radius: 20px; border: 1px solid rgba(128,128,128,0.3);">
+                                    <span style="color: #888; font-size: 0.9rem;">⭐ Нет оценок</span>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <a href="{{ url_for('club.club_detail', club_id=club.id) }}" class="btn btn-outline-success" style="white-space: nowrap;">
+                            Перейти →
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 3rem;">
+            <p style="font-size: 1.2rem; color: #888;">Пока нет ни одного клуба. Будь первым!</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
